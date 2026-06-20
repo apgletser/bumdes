@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BUMdes SRIKANDI - Sistem Keuangan & Akuntansi Terpadu</title>
+    <style>
+        /* --- RESET & VARIABEL TEMA (DARK MODE UTAMA) --- */
+        *, *::before, *::after { box-sizing: border-box; }
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --accent: #38bdf8;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 0;
+            background-color: var(--bg-dark); color: var(--text-light);
+            display: flex; flex-direction: column; min-height: 100vh;
+        }
+        
+        /* --- HALAMAN LOGIN --- */
+        #login-screen {
+            display: flex; justify-content: center; align-items: center;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--bg-dark); z-index: 9999;
+        }
+        .login-card {
+            background: var(--bg-card); padding: 35px; border-radius: 12px;
+            border: 1px solid #334155; width: 100%; max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        .login-card h2 { text-align: center; color: var(--accent); margin-top: 0; margin-bottom: 5px; }
+        .login-card p { text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 25px; }
+
+        /* --- LAYOUT UTAMA --- */
+        #app-screen { display: none; flex-direction: column; min-height: 100vh; }
+        header {
+            background-color: #1e293b; border-bottom: 2px solid #334155;
+            padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 15px;
+        }
+        header h1 { margin: 0; font-size: 22px; color: var(--accent); }
+        
+        .live-clock-widget {
+            background: #0f172a; padding: 8px 15px; border-radius: 8px;
+            border: 1px solid #334155; font-family: monospace; font-size: 14px; color: var(--warning);
+        }
+        
+        .user-badge { background: #334155; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px;}
+        
+        .container { display: flex; flex: 1; flex-direction: column; }
+        @media (min-width: 1024px) {
+            .container { flex-direction: row; }
+            sidebar { width: 280px; background-color: #1e293b; border-right: 2px solid #334155; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
+        }
+        main { flex: 1; padding: 20px; }
+        
+        /* --- NAVIGASI --- */
+        .nav-menu { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+        .nav-menu li {
+            padding: 12px 18px; cursor: pointer; border-radius: 6px;
+            font-size: 14px; font-weight: 600; background-color: #334155; transition: all 0.2s;
+        }
+        .nav-menu li:hover, .nav-menu li.active { background-color: var(--accent); color: #0f172a; }
+        .nav-menu li.btn-logout-sidebar { background-color: #451a03; color: #f97316; margin-top: 15px; border: 1px solid #7c2d12; }
+        .nav-menu li.btn-logout-sidebar:hover { background-color: var(--danger); color: white; }
+
+        /* --- ELEMEN KARTU & FORM --- */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .card { background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #334155; }
+        .card h2 { margin-top: 0; font-size: 18px; color: var(--accent); border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 15px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--text-muted); }
+        .form-group input, .form-group select {
+            width: 100%; padding: 11px; background-color: #334155; border: 1px solid #475569;
+            border-radius: 8px; color: var(--text-light); outline: none; font-size: 14px;
+        }
+        .form-group input[readonly] { background-color: #1e293b; color: var(--accent); border-style: dashed; }
+        
+        /* --- TOMBOL --- */
+        button {
+            background-color: var(--accent); color: #0f172a; border: none; padding: 11px 18px;
+            border-radius: 8px; cursor: pointer; font-weight: 700; transition: all 0.2s; margin-right: 5px; margin-bottom: 5px;
+        }
+        button:hover { opacity: 0.9; }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-warning { background-color: var(--warning); color: #0f172a; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        
+        /* --- TABEL APLIKASI --- */
+        .table-responsive { width: 100%; overflow-x: auto; margin-top: 15px; border: 1px solid #334155; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        table th, table td { padding: 12px; text-align: left; border-bottom: 1px solid #334155; }
+        table th { background-color: #334155; color: var(--accent); }
+        .text-right { text-align: right !important; }
+
+        footer {
+            text-align: center; padding: 15px; color: var(--text-muted);
+            font-size: 12px; border-top: 1px solid #1e293b; background: #0b1329;
+        }
+
+        /* ================= AREA PREVIEW CETAK ================= */
+        .print-window {
+            display: none; background: #ffffff !important; color: #000000 !important;
+            padding: 35px; max-width: 850px; margin: 20px auto; border: 1px solid #aaa;
+            border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+        .print-window * { color: #000000 !important; background: transparent !important; }
+        .print-window table { width: 100%; border-collapse: collapse; margin-top: 15px; border: 1px solid #000; }
+        .print-window th, .print-window td { border: 1px solid #000; padding: 10px; text-align: left; font-size: 13px; }
+        .print-window th { background: #e5e7eb !important; font-weight: bold; }
+
+        @media print {
+            body * { visibility: hidden; background: transparent !important; }
+            .print-window, .print-window * { visibility: visible; }
+            .print-window { position: absolute; left: 0; top: 0; width: 100%; border: none; box-shadow: none; padding: 0; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-card">
+        <h2>BUMdes SRIKANDI</h2>
+        <p>Sistem Gerbang Otorisasi Akses Keuangan Desa</p>
+        <form onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="login-username" placeholder="Masukkan username..." required autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="login-password" placeholder="Masukkan password..." required autocomplete="off">
+            </div>
+            <button type="submit" class="btn-success" style="width: 100%; margin-top: 10px; padding: 13px;">Masuk ke Sistem</button>
+        </form>
+    </div>
+</div>
+
+<div id="app-screen">
+    <header class="no-print">
+        <div><h1>BUMdes SRIKANDI</h1></div>
+        <div class="live-clock-widget" id="header-clock">Memuat Waktu...</div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div class="user-badge">
+                <span style="width: 8px; height: 8px; background: var(--success); border-radius: 50%;"></span>
+                User: <span id="current-user-role" style="color: var(--accent);">Admin</span>
+            </div>
+            <button class="btn-danger" style="margin:0; padding: 6px 12px; font-size: 12px;" onclick="handleLogout()">Keluar</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <sidebar class="no-print">
+            <ul class="nav-menu">
+                <li class="active" onclick="switchTab('dashboard')">Dashboard</li>
+                <li onclick="switchTab('anggota')">Manajemen Anggota</li>
+                <li onclick="switchTab('transaksi')">Transaksi & Pinjaman</li>
+                <li onclick="switchTab('pencarian-riwayat')">🔍 Pencarian & Jadwal</li>
+                <li onclick="switchTab('informasi-saldo')">Cek Rekening Anggota</li>
+                <li onclick="switchTab('laporan-berkala')">Laporan Berkala</li>
+                <li onclick="switchTab('laporan-keuangan')">Laporan Buku Akuntansi</li>
+                <li onclick="switchTab('tutup-buku')">Tutup Buku</li>
+                <li class="btn-logout-sidebar" onclick="handleLogout()">🚪 Keluar Sistem</li>
+            </ul>
+        </sidebar>
+
+        <main class="no-print">
+            <div id="dashboard" class="tab-content active">
+                <div class="card">
+                    <h2>Selamat Datang di Panel Kendali Utama</h2>
+                    <p>Sistem Keuangan Desa terintegrasi dengan Standar Pelaporan Keuangan Komparatif. Seluruh modul akuntansi kini telah terhubung secara fungsional penuh.</p>
+                </div>
+            </div>
+
+            <div id="anggota" class="tab-content">
+                <div class="grid-2">
+                    <div id="box-form-anggota-wrapper" class="card admin-only-element">
+                        <h2 id="form-anggota-title">Registrasi Anggota Baru</h2>
+                        <form id="form-anggota" onsubmit="simpanAnggota(event)">
+                            <div class="form-group">
+                                <label>ID Anggota</label>
+                                <input type="text" id="ang-id" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Tanggal Registrasi</label>
+                                <input type="date" id="ang-tgl-reg" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Nama Lengkap Anggota</label>
+                                <input type="text" id="ang-nama" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Nomor KTP (16 Digit)</label>
+                                <input type="text" id="ang-ktp" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Nomor Telepon / WhatsApp</label>
+                                <input type="tel" id="ang-telepon" placeholder="Contoh: 08123456789" required>
+                            </div>
+                            <button type="submit" class="btn-success" id="btn-submit-anggota">Simpan Anggota</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h2>Daftar Anggota Terdaftar</h2>
+                        <div class="table-responsive">
+                            <table id="table-anggota">
+                                <thead>
+                                    <tr><th>ID Anggota</th><th>Tgl Reg</th><th>Nama</th><th>Telepon</th><th>Aksi</th></tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="transaksi" class="tab-content">
+                <div class="card">
+                    <h2>Formulir Operasional Kas & Pinjaman</h2>
+                    <form id="form-transaksi" onsubmit="prosesTransaksi(event)">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Pilih Anggota</label>
+                                <select id="tx-anggota" onchange="hitungDetailKreditAnggota()" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Jenis Mutasi Transaksi</label>
+                                <select id="tx-jenis" onchange="toggleFormTransaksi(); hitungDetailKreditAnggota();" required>
+                                    <option value="Simpanan Sukarela">Simpanan Sukarela</option>
+                                    <option value="Pemberian Pinjaman">Pemberian Pinjaman (Kredit Baru)</option>
+                                    <option value="Bayar Angsuran">Bayar Angsuran Pinjaman</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div id="box-detail-angsuran-kolektif" style="display:none; background:#0f172a; padding:15px; border-radius:8px; border:1px solid #334155; margin-bottom:15px;">
+                            <h4 style="margin:0 0 10px 0; color:var(--accent);">Informasi Pinjaman Saat Ini:</h4>
+                            <p style="margin:5px 0;">Total Pinjaman Awal: <span id="lbl-total-pinjaman" style="font-weight:bold;">Rp 0</span></p>
+                            <p style="margin:5px 0;">Sisa Pokok Pinjaman: <span id="lbl-sisa-pinjaman" style="font-weight:bold; color:var(--warning);">Rp 0</span></p>
+                            <p style="margin:5px 0;">Jasa Efektif: <span id="lbl-bunga-pinjaman" style="font-weight:bold;">0%</span></p>
+                        </div>
+
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label id="lbl-jumlah-dana">Jumlah Dana (Rp)</label>
+                                <input type="number" id="tx-jumlah" oninput="hitungPecahanAngsuran()" required>
+                            </div>
+                            <div class="form-group tx-pinjaman-field" style="display:none;">
+                                <label>Tenor Pinjaman (Bulan)</label>
+                                <input type="number" id="tx-tenor" value="12">
+                            </div>
+                            <div class="form-group tx-pinjaman-field" style="display:none;">
+                                <label>Bunga/Jasa per Bulan (%)</label>
+                                <input type="number" id="tx-bunga" value="1.5" step="0.1">
+                            </div>
+                        </div>
+
+                        <div id="box-breakdown-angsuran" class="grid-2" style="display:none; background:#1e293b; padding:10px; border-radius:8px; margin-bottom:15px; border:1px dashed #475569;">
+                            <div class="form-group">
+                                <label style="color:var(--success);">Alokasi Angsuran Pokok</label>
+                                <input type="text" id="tx-out-pokok" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label style="color:var(--accent);">Alokasi Jasa / Bunga</label>
+                                <input type="text" id="tx-out-jasa" readonly>
+                            </div>
+                            <div class="form-group" style="grid-column: span 2; margin-bottom:0;">
+                                <label style="color:var(--warning);">Estimasi Sisa Pinjaman Baru Setelah Bayar</label>
+                                <input type="text" id="tx-out-sisa-baru" readonly style="font-weight:bold;">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-success admin-only-element" id="btn-eksekusi-transaksi">Eksekusi Transaksi & Cetak Nota</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="pencarian-riwayat" class="tab-content">
+                <div class="card">
+                    <h2>Panel Lacak Riwayat & Jadwal Angsuran Anggota</h2>
+                    <div class="form-group" style="max-width: 500px;">
+                        <label>Pilih / Cari Nama Anggota</label>
+                        <select id="search-anggota-id" onchange="prosesPencarianRiwayat()"></select>
+                    </div>
+                    <button class="btn-success" onclick="printRiwayatPencarian()">🖨️ Cetak Riwayat Lengkap & Jadwal</button>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <h2>Riwayat Mutasi Tabungan</h2>
+                        <div class="table-responsive">
+                            <table id="table-riwayat-tabungan">
+                                <thead><tr><th>Tanggal</th><th>Jenis</th><th class="text-right">Nominal</th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h2>Riwayat Pembayaran Angsuran</h2>
+                        <div class="table-responsive">
+                            <table id="table-riwayat-kredit">
+                                <thead><tr><th>Tanggal</th><th>Keterangan</th><th class="text-right">Nominal</th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 20px;">
+                    <h2>Jadwal Rencana Angsuran Masa Depan (Amortisasi)</h2>
+                    <div class="table-responsive">
+                        <table id="table-jadwal-angsuran" style="background: #111827;">
+                            <thead>
+                                <tr>
+                                    <th>Bulan Ke</th>
+                                    <th>Perkiraan Tgl Jatuh Tempo</th>
+                                    <th class="text-right">Angsuran Pokok</th>
+                                    <th class="text-right">Jasa / Bunga</th>
+                                    <th class="text-right">Total Tagihan</th>
+                                    <th class="text-right">Sisa Pokok Pinjaman</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="informasi-saldo" class="tab-content">
+                <div class="card">
+                    <h2>Cetak Ringkasan Saldo Komprehensif Anggota</h2>
+                    <div class="form-group" style="max-width: 450px;">
+                        <label>Pilih Nama Anggota</label>
+                        <select id="cek-anggota-id"></select>
+                    </div>
+                    <button class="btn-success" onclick="previewKolektifAnggota()">Lihat & Cetak Ringkasan</button>
+                </div>
+            </div>
+
+            <div id="laporan-berkala" class="tab-content">
+                <div class="card">
+                    <h2>Penyusunan Laporan Berkala</h2>
+                    <div class="form-group" style="max-width: 450px;">
+                        <label>Pilih Periode Evaluasi</label>
+                        <select id="filter-periode">
+                            <option value="bulan">Laporan Bulanan (Bulan Berjalan)</option>
+                            <option value="semester">Laporan Semester (6 Bulan)</option>
+                            <option value="tahun">Laporan Tahunan (Tahun Buku)</option>
+                        </select>
+                    </div>
+                    <button class="btn-success" onclick="prosesLaporanBerkala()">Buka Preview Laporan</button>
+                </div>
+            </div>
+
+            <div id="laporan-keuangan" class="tab-content">
+                <div class="card">
+                    <h2>Output Buku Akuntansi Standar SAK ETAP</h2>
+                    <p>Pilih salah satu pelaporan otomatis di bawah ini:</p>
+                    <button onclick="bukaJurnalUmum()">1. Jurnal Umum</button>
+                    <button onclick="bukaBukuBesar()">2. Buku Besar</button>
+                    <button onclick="bukaNeraca()">3. Neraca</button>
+                    <button onclick="bukaArusKas()">4. Arus Kas</button>
+                </div>
+            </div>
+
+            <div id="tutup-buku" class="tab-content">
+                <div class="card">
+                    <h2>Prosedur Tutup Buku Akhir Tahun</h2>
+                    <p style="color: var(--text-muted);">Prosedur ini akan memindahkan sisa keuntungan operasional ke Modal dan mengunci transaksi berjalan.</p>
+                    <button class="btn-danger admin-only-element" id="btn-tutup-buku" onclick="eksekusiTutupBuku()">Eksekusi Tutup Buku</button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <footer class="no-print">Copyright &copy; 2026 Anugrah Digital Nusantara. All Rights Reserved.</footer>
+</div>
+
+<div id="box-preview-induk" class="print-window">
+    <div style="text-align: center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 20px;">
+        <h2 style="margin:0; font-size: 22px; letter-spacing: 1px;">BUMdes SRIKANDI</h2>
+        <h3 style="margin:5px 0 0 0; font-size: 15px; font-weight: 600; text-transform: uppercase;" id="print-nama-laporan">LAPORAN</h3>
+        <p style="margin:5px 0 0 0; font-size:12px;" id="print-periode-laporan">Periode Pembukuan</p>
+    </div>
+    
+    <div id="konten-print-dinamis"></div>
+
+    <div style="margin-top: 50px; display: flex; justify-content: space-between; font-size: 13px;">
+        <div>
+            <p>Mengetahui,</p>
+            <p style="margin-top: 60px; font-weight: bold; border-top: 1px solid #000; width: 190px; text-align: center;">Direktur BUMdes Srikandi</p>
+        </div>
+        <div>
+            <p>Tanggal Cetak: <span id="p-tgl-cetak"></span></p>
+            <p style="margin-top: 60px; font-weight: bold; border-top: 1px solid #000; width: 190px; text-align: center;">Bendahara Utama</p>
+        </div>
+    </div>
+    <div class="no-print" style="margin-top:20px; display:flex; gap:10px; border-top: 1px dashed #ccc; padding-top: 15px;">
+        <button onclick="window.print()" class="btn-success" style="flex:1;">Konfirmasi Cetak / Save PDF</button>
+        <button onclick="tutupPreview()" class="btn-danger" style="flex:1;">Tutup Preview</button>
+    </div>
+</div>
+
+<script>
+    // --- INTEGRASI REALTIME CLOCK ---
+    function updateLiveClock() {
+        let sek = new Date();
+        let ops = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+        document.getElementById('header-clock').innerText = `${sek.toLocaleDateString('id-ID', ops)} | ${String(sek.getHours()).padStart(2, '0')}:${String(sek.getMinutes()).padStart(2, '0')}:${String(sek.getSeconds()).padStart(2, '0')}`;
+    }
+    setInterval(updateLiveClock, 1000);
+
+    // --- INTEGRASI API CLOUD GOOGLE SHEETS ---
+    // PENTING: Paste URL Web App dari Google Apps Script Anda di sini!
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwhG_j7gskgh0BD3008B99ZJNcpFc58KbnPLvUJ96Be3bgBLcvjvnL6nMxE16UtXRElZg/exec'; 
+
+    async function muatDataDariCloud() {
+        if(!API_URL || API_URL.includes("PASANG_URL_WEB_APP")) return;
+        try {
+            let response = await fetch(API_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: "ambilData", role: currentUserRole })
+            });
+            let hasil = await response.json();
+            if(hasil.status === "success" && hasil.data) {
+                dbBumdes.anggota = hasil.data.anggota.length > 0 ? hasil.data.anggota : dbBumdes.anggota;
+                dbBumdes.transaksi = hasil.data.transaksi.length > 0 ? hasil.data.transaksi : dbBumdes.transaksi;
+                dbBumdes.jurnal = hasil.data.jurnal.length > 0 ? hasil.data.jurnal : dbBumdes.jurnal;
+                console.log("Sinkronisasi database Cloud berhasil.");
+            }
+        } catch (e) {
+            console.error("Gagal mengambil data dari Cloud, menggunakan data lokal sementara:", e);
+        }
+    }
+
+    async function simpanDataKeCloud() {
+        if(!API_URL || API_URL.includes("PASANG_URL_WEB_APP")) return;
+        if(currentUserRole !== "admin") {
+            alert("Aksi Ditolak: Hak akses Anda saat ini adalah Read-Only (Hanya Baca).");
+            return;
+        }
+        try {
+            let response = await fetch(API_URL, {
+                method: 'POST',
+                body: JSON.stringify({
+                    action: "simpanSemua",
+                    role: currentUserRole,
+                    payload: dbBumdes
+                })
+            });
+            let hasil = await response.json();
+            if(hasil.status === "forbidden") {
+                alert(hasil.message);
+                await muatDataDariCloud();
+                renderTableAnggota();
+                segarkanDropdownAnggota();
+            } else {
+                console.log("Perubahan berhasil dikunci ke Cloud.");
+            }
+        } catch (e) {
+            console.error("Gagal mengirim data ke Cloud:", e);
+        }
+    }
+
+    // --- MANAJEMEN UI BERDASARKAN HAK AKSES ---
+    function aturVisibilitasElemen() {
+        let elemenAdmin = document.querySelectorAll('.admin-only-element');
+        let boxFormWrapper = document.getElementById('box-form-anggota-wrapper');
+        
+        if (currentUserRole === "admin") {
+            elemenAdmin.forEach(el => el.style.display = "block");
+            if(boxFormWrapper) boxFormWrapper.style.display = "block";
+        } else {
+            elemenAdmin.forEach(el => el.style.display = "none");
+            if(boxFormWrapper) {
+                boxFormWrapper.style.display = "block";
+                boxFormWrapper.innerHTML = `<h2>Registrasi Anggota Baru</h2><p style='color: var(--warning); padding: 15px; border: 1px dashed #f59e0b; border-radius: 8px; font-size:13px;'>⚠️ Mode Baca Saja: Penambahan atau pengubahan data anggota dinonaktifkan untuk akun non-admin.</p>`;
+            }
+        }
+    }
+
+    // --- CORE DATABASE ENGINE LOKAL (FALLBACK) ---
+    let currentUserRole = "";
+    let modalBumdesAwal = 25000000;
+    let dbBumdes = {
+        anggota: [
+            {id: "AG-20260110-001", tglReg: "2026-01-10", nama: "Wayan Sudarta", ktp: "5102012345670001", telepon: "081234567890"},
+            {id: "AG-20260215-002", tglReg: "2026-02-15", nama: "Ni Made Sri", ktp: "5102098765430002", telepon: "087765432100"}
+        ],
+        transaksi: [
+            { tgl: "2026-01-15", nama: "Wayan Sudarta", anggotaId: "AG-20260110-001", jenis: "Simpanan Sukarela", jumlah: 5000000, pokok: 0, jasa: 0, sisaPinjaman: 0 },
+            { tgl: "2026-02-20", nama: "Ni Made Sri", anggotaId: "AG-20260215-002", jenis: "Pemberian Pinjaman", jumlah: 10000000, tenor: 10, bunga: 1.5, pokok: 0, jasa: 0, sisaPinjaman: 10000000 },
+            { tgl: "2026-03-20", nama: "Ni Made Sri", anggotaId: "AG-20260215-002", jenis: "Bayar Angsuran", jumlah: 1150000, pokok: 1000000, jasa: 150000, sisaPinjaman: 9000000 }
+        ],
+        jurnal: [
+            { tgl: "2026-01-15", ket: "Kas Utama", debit: 5000000, kredit: 0, akun: "Kas" },
+            { tgl: "2026-01-15", ket: "Simpanan Anggota", debit: 0, kredit: 5000000, akun: "Simpanan" },
+            { tgl: "2026-02-20", ket: "Piutang Pinjaman", debit: 10000000, kredit: 0, akun: "Piutang" },
+            { tgl: "2026-02-20", ket: "Kas Utama", debit: 0, kredit: 10000000, akun: "Kas" },
+            { tgl: "2026-03-20", ket: "Kas Utama", debit: 1150000, kredit: 0, akun: "Kas" },
+            { tgl: "2026-03-20", ket: "Piutang Pinjaman (Pokok)", debit: 0, kredit: 1000000, akun: "Piutang" },
+            { tgl: "2026-03-20", ket: "Pendapatan Jasa Pinjaman", debit: 0, kredit: 150000, akun: "Pendapatan" }
+        ]
+    };
+
+    function handleLogin(e) {
+        e.preventDefault();
+        let u = document.getElementById('login-username').value;
+        let p = document.getElementById('login-password').value;
+        if (u === "admin" && p === "admin123") { currentUserRole = "admin"; terapkanHakAkses(); }
+        else if (u === "baca" && p === "baca123") { currentUserRole = "baca"; terapkanHakAkses(); }
+        else { alert("Gagal! Otorisasi salah."); }
+    }
+
+    function handleLogout() {
+        if(confirm("Apakah Anda yakin ingin keluar dari sistem?")) {
+            currentUserRole = "";
+            document.getElementById('login-username').value = "";
+            document.getElementById('login-password').value = "";
+            document.getElementById('login-screen').style.display = 'flex';
+            document.getElementById('app-screen').style.display = 'none';
+            switchTab('dashboard');
+        }
+    }
+
+    async function terapkanHakAkses() {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app-screen').style.display = 'flex';
+        document.getElementById('current-user-role').innerText = currentUserRole.toUpperCase();
+        
+        await muatDataDariCloud();
+        aturVisibilitasElemen();
+        
+        buatIdAnggotaOtomatis(); 
+        renderTableAnggota(); 
+        segarkanDropdownAnggota(); 
+        updateLiveClock();
+    }
+
+    function buatIdAnggotaOtomatis() {
+        let d = new Date();
+        let tglFormat = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        let inputTgl = document.getElementById('ang-tgl-reg');
+        let inputId = document.getElementById('ang-id');
+        if(inputTgl) inputTgl.value = tglFormat;
+        if(inputId) inputId.value = `AG-${tglFormat.replace(/-/g,'')}-${String(Math.floor(Math.random()*900)+100)}`;
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        if(tabId === 'pencarian-riwayat') prosesPencarianRiwayat();
+    }
+
+    function formatRupiah(num) { return "Rp " + new Intl.NumberFormat('id-ID').format(num); }
+    
+    function bukaMekanismePreview(nama, per) {
+        document.getElementById('print-nama-laporan').innerText = nama;
+        document.getElementById('print-periode-laporan').innerText = "Keterangan: " + per;
+        document.getElementById('p-tgl-cetak').innerText = new Date().toLocaleDateString('id-ID');
+        document.getElementById('app-screen').style.display = 'none';
+        document.getElementById('box-preview-induk').style.display = 'block';
+    }
+    
+    function tutupPreview() { document.getElementById('box-preview-induk').style.display = 'none'; document.getElementById('app-screen').style.display = 'flex'; }
+
+    // --- MANAJEMEN ANGGOTA ---
+    function renderTableAnggota() {
+        let tbody = document.querySelector('#table-anggota tbody'); tbody.innerHTML = "";
+        dbBumdes.anggota.forEach(a => {
+            tbody.innerHTML += `<tr><td>${a.id}</td><td>${a.tglReg}</td><td>${a.nama}</td><td>${a.telepon}</td><td><span style="color:var(--text-muted); font-size:12px;">Aktif</span></td></tr>`;
+        });
+    }
+
+    async function simpanAnggota(e) {
+        e.preventDefault();
+        let id = document.getElementById('ang-id').value;
+        let tglReg = document.getElementById('ang-tgl-reg').value;
+        let nama = document.getElementById('ang-nama').value;
+        let ktp = document.getElementById('ang-ktp').value;
+        let telepon = document.getElementById('ang-telepon').value;
+
+        dbBumdes.anggota.push({id, tglReg, nama, ktp, telepon});
+        await simpanDataKeCloud();
+        
+        document.getElementById('form-anggota').reset();
+        buatIdAnggotaOtomatis(); renderTableAnggota(); segarkanDropdownAnggota();
+        alert("Pendaftaran Anggota Baru Berhasil!");
+    }
+
+    function segarkanDropdownAnggota() {
+        let txDrop = document.getElementById('tx-anggota');
+        let cekDrop = document.getElementById('cek-anggota-id');
+        let srcDrop = document.getElementById('search-anggota-id');
+        if(!txDrop || !cekDrop || !srcDrop) return;
+        txDrop.innerHTML = ""; cekDrop.innerHTML = ""; srcDrop.innerHTML = "";
+        dbBumdes.anggota.forEach(a => {
+            let opt = `<option value="${a.id}">${a.nama} (${a.id})</option>`;
+            txDrop.innerHTML += opt; cekDrop.innerHTML += opt; srcDrop.innerHTML += opt;
+        });
+    }
+
+    // --- TRANSAKSI & PERHITUNGAN OTOMATIS ---
+    function toggleFormTransaksi() {
+        let j = document.getElementById('tx-jenis').value;
+        document.querySelectorAll('.tx-pinjaman-field').forEach(f => f.style.display = (j === "Pemberian Pinjaman") ? "block" : "none");
+        document.getElementById('box-detail-angsuran-kolektif').style.display = (j === "Bayar Angsuran") ? "block" : "none";
+        document.getElementById('box-breakdown-angsuran').style.display = (j === "Bayar Angsuran") ? "grid" : "none";
+    }
+
+    function hitungDetailKreditAnggota() {
+        let j = document.getElementById('tx-jenis').value; if(j !== "Bayar Angsuran") return;
+        let aid = document.getElementById('tx-anggota').value;
+        let pemberian = dbBumdes.transaksi.filter(t => t.anggotaId === aid && t.jenis === "Pemberian Pinjaman");
+        let awal = pemberian.reduce((s,t) => s + t.jumlah, 0);
+        let bayar = dbBumdes.transaksi.filter(t => t.anggotaId === aid && t.jenis === "Bayar Angsuran").reduce((s,t) => s + t.pokok, 0);
+        let sisa = awal - bayar;
+        let b = pemberian.length > 0 ? pemberian[pemberian.length-1].bunga : 0;
+
+        document.getElementById('lbl-total-pinjaman').innerText = formatRupiah(awal);
+        document.getElementById('lbl-sisa-pinjaman').innerText = formatRupiah(sisa);
+        document.getElementById('lbl-bunga-pinjaman').innerText = b + "% / Bulan";
+        hitungPecahanAngsuran();
+    }
+
+    function hitungPecahanAngsuran() {
+        let j = document.getElementById('tx-jenis').value; if(j !== "Bayar Angsuran") return;
+        let aid = document.getElementById('tx-anggota').value;
+        let pemberian = dbBumdes.transaksi.filter(t => t.anggotaId === aid && t.jenis === "Pemberian Pinjaman");
+        if(pemberian.length === 0) return;
+
+        let awal = pemberian.reduce((s,t) => s + t.jumlah, 0);
+        let bayar = dbBumdes.transaksi.filter(t => t.anggotaId === aid && t.jenis === "Bayar Angsuran").reduce((s,t) => s + t.pokok, 0);
+        let sisa = awal - bayar;
+        let b = pemberian[pemberian.length-1].bunga;
+        let totalBayar = parseFloat(document.getElementById('tx-jumlah').value) || 0;
+
+        let alokasiJasa = sisa * (b / 100);
+        if(totalBayar < alokasiJasa) alokasiJasa = totalBayar;
+        let alokasiPokok = totalBayar - alokasiJasa;
+        let sisaBaru = sisa - alokasiPokok;
+
+        document.getElementById('tx-out-pokok').value = formatRupiah(alokasiPokok);
+        document.getElementById('tx-out-jasa').value = formatRupiah(alokasiJasa);
+        document.getElementById('tx-out-sisa-baru').value = formatRupiah(sisaBaru);
+    }
+
+    async function prosesTransaksi(e) {
+        e.preventDefault();
+        let aid = document.getElementById('tx-anggota').value;
+        let jenis = document.getElementById('tx-jenis').value;
+        let jumlah = parseFloat(document.getElementById('tx-jumlah').value);
+        let tenor = parseInt(document.getElementById('tx-tenor').value) || 0;
+        let bunga = parseFloat(document.getElementById('tx-bunga').value) || 0;
+        let ang = dbBumdes.anggota.find(a => a.id === aid);
+        let tglStr = new Date().toISOString().split('T')[0];
+
+        if(jenis === "Simpanan Sukarela") {
+            dbBumdes.transaksi.push({tgl: tglStr, nama: ang.nama, anggotaId: aid, jenis, jumlah, tenor:0, bunga:0, pokok:0, jasa:0, sisaPinjaman:0});
+            dbBumdes.jurnal.push({tgl: tglStr, ket:"Kas Utama", debit: jumlah, kredit:0, akun:"Kas"});
+            dbBumdes.jurnal.push({tgl: tglStr, ket:"Simpanan Anggota", debit: 0, kredit:jumlah, akun:"Simpanan"});
+            
+            await simpanDataKeCloud();
+            let totalTab = dbBumdes.transaksi.filter(t => t.anggotaId === aid && t.jenis.includes("Simpanan")).reduce((s,t)=>s+t.jumlah, 0);
+            bukaMekanismePreview("NOTA TRANSAKSI DIGITAL TABUNGAN", "Penerimaan Kas");
+            document.getElementById('konten-print-dinamis').innerHTML = `
+                <p>ID Anggota: ${ang.id}<br>Nama Anggota: ${ang.nama}<br>Telepon: ${ang.telepon}</p><hr>
+                <h3>NOMINAL SETORAN: ${formatRupiah(jumlah)}</h3>
+                <h3>SALDO TABUNGAN AKHIR: ${formatRupiah(totalTab)}</h3>`;
+        } 
+        else if (jenis === "Pemberian Pinjaman") {
+            dbBumdes.transaksi.push({tgl: tglStr, nama: ang.nama, anggotaId: aid, jenis, jumlah, tenor, bunga, pokok:0, jasa:0, sisaPinjaman: jumlah});
+            dbBumdes.jurnal.push({tgl: tglStr, ket:"Piutang Pinjaman", debit: jumlah, kredit:0, akun:"Piutang"});
+            dbBumdes.jurnal.push({tgl: tglStr, ket:"Kas Utama", debit:0, kredit: jumlah, akun:"Kas"});
+            
+            await simpanDataKeCloud();
+            alert("Pinjaman Berhasil Direalisasikan!");
+        } 
+        else if (jenis === "Bayar Angsuran") {
+            let pemberian = dbBumdes.transaksi.filter(t => t.anggotaId === aid && t.jenis === "Pemberian Pinjaman");
+            let awal = pemberian.reduce((s,t) => s + t.jumlah, 0);
+            let bayar = dbBumdes.transaksi.filter(t => t.anggotaId === aid && t.jenis === "Bayar Angsuran").reduce((s,t) => s + t.pokok, 0);
+            let sisa = awal - bayar;
+            let b = pemberian[pemberian.length-1].bunga;
+
+            let alokasiJasa = sisa * (b / 100);
+            if(jumlah < alokasiJasa) alokasiJasa = jumlah;
+            let alokasiPokok = jumlah - alokasiJasa;
+            let sisaBaru = sisa - alokasiPokok;
+
+            dbBumdes.transaksi.push({tgl: tglStr, nama: ang.nama, anggotaId: aid, jenis, jumlah, tenor:0, bunga:0, pokok: alokasiPokok, jasa: alokasiJasa, sisaPinjaman: sisaBaru});
+            dbBumdes.jurnal.push({tgl: tglStr, ket:"Kas Utama", debit: jumlah, kredit:0, akun:"Kas"});
+            dbBumdes.jurnal.push({tgl: tglStr, ket:"Piutang Pinjaman (Pokok)", debit:0, kredit: alokasiPokok, akun:"Piutang"});
+            dbBumdes.jurnal.push({tgl: tglStr, ket:"Pendapatan Jasa Pinjaman", debit:0, kredit: alokasiJasa, akun:"Pendapatan"});
+
+            await simpanDataKeCloud();
+            bukaMekanismePreview("NOTA ANGSURAN PINJAMAN", "Validasi Kuitansi");
+            document.getElementById('konten-print-dinamis').innerHTML = `
+                <p>ID Anggota: ${ang.id} / Name: ${ang.nama}</p><hr>
+                <p>Angsuran Pokok: ${formatRupiah(alokasiPokok)}</p>
+                <p>Alokasi Jasa: ${formatRupiah(alokasiJasa)}</p>
+                <h3>TOTAL DIBAYAR: ${formatRupiah(jumlah)}</h3><hr>
+                <h3 style="color:red;">SISA PINJAMAN: ${formatRupiah(sisaBaru)}</h3>`;
+        }
+        document.getElementById('form-transaksi').reset(); toggleFormTransaksi();
+    }
+
+    // --- PENCARIAN & RIWAYAT ---
+    function prosesPencarianRiwayat() {
+        let id = document.getElementById('search-anggota-id').value; if(!id) return;
+        let tbodyTab = document.querySelector('#table-riwayat-tabungan tbody');
+        let tbodyKred = document.querySelector('#table-riwayat-kredit tbody');
+        let tbodyJadwal = document.querySelector('#table-jadwal-angsuran tbody');
+        
+        tbodyTab.innerHTML = ""; tbodyKred.innerHTML = ""; tbodyJadwal.innerHTML = "";
+        let filterData = dbBumdes.transaksi.filter(t => t.anggotaId === id);
+
+        filterData.forEach(t => {
+            if(t.jenis.includes("Simpanan")) {
+                tbodyTab.innerHTML += `<tr><td>${t.tgl}</td><td>${t.jenis}</td><td class='text-right'>${formatRupiah(t.jumlah)}</td></tr>`;
+            } else {
+                let ket = t.jenis;
+                if(t.jenis === "Bayar Angsuran") ket += `<br><span style='font-size:11px; color:var(--text-muted);'>Pokok: ${formatRupiah(t.pokok)} | Jasa: ${formatRupiah(t.jasa)}</span>`;
+                tbodyKred.innerHTML += `<tr><td>${t.tgl}</td><td>${ket}</td><td class='text-right'>${formatRupiah(t.jumlah)}</td></tr>`;
+            }
+        });
+
+        let pActive = filterData.find(t => t.jenis === "Pemberian Pinjaman");
+        if(pActive) {
+            let sisaMulai = pActive.jumlah; let tenor = pActive.tenor; let flatP = sisaMulai / tenor; let bP = pActive.bunga; let tglA = new Date(pActive.tgl);
+            for(let i = 1; i <= tenor; i++) {
+                tglA.setMonth(tglA.getMonth() + 1);
+                let jasaB = sisaMulai * (bP / 100); let tot = flatP + jasaB; sisaMulai -= flatP;
+                tbodyJadwal.innerHTML += `<tr><td>${i}</td><td>${tglA.toISOString().split('T')[0]}</td><td class='text-right'>${formatRupiah(flatP)}</td><td class='text-right'>${formatRupiah(jasaB)}</td><td class='text-right'>${formatRupiah(tot)}</td><td class='text-right'>${formatRupiah(sisaMulai < 0 ? 0 : sisaMulai)}</td></tr>`;
+            }
+        }
+    }
+
+    function printRiwayatPencarian() {
+        let id = document.getElementById('search-anggota-id').value; if(!id) return;
+        let ang = dbBumdes.anggota.find(a => a.id === id);
+        bukaMekanismePreview("LAPORAN RIWAYAT FINANSIAL & JADWAL ANGSURAN ANGGOTA", ang.nama);
+        let filterData = dbBumdes.transaksi.filter(t => t.anggotaId === id);
+        
+        let html = `<h4>Mutasi Rekening Tabungan</h4><table><thead><tr><th>Tanggal</th><th>Jenis</th><th class='text-right'>Nominal</th></tr></thead><tbody>`;
+        filterData.filter(t=>t.jenis.includes("Simpanan")).forEach(t=>{ html+=`<tr><td>${t.tgl}</td><td>${t.jenis}</td><td class='text-right'>${formatRupiah(t.jumlah)}</td></tr>`; });
+        html += `</tbody></table><h4>Jadwal Amortisasi Kontrak</h4><table><thead><tr><th>Bulan Ke</th><th>Jatuh Tempo</th><th class='text-right'>Pokok</th><th class='text-right'>Jasa</th><th class='text-right'>Total</th></tr></thead><tbody>`;
+        
+        let pActive = filterData.find(t => t.jenis === "Pemberian Pinjaman");
+        if(pActive) {
+            let sisaMulai = pActive.jumlah; let tenor = pActive.tenor; let flatP = sisaMulai / tenor; let bP = pActive.bunga; let tglA = new Date(pActive.tgl);
+            for(let i=1; i<=tenor; i++) {
+                tglA.setMonth(tglA.getMonth()+1); let jB = sisaMulai * (bP/100); let tot = flatP + jB; sisaMulai -= flatP;
+                html+=`<tr><td>${i}</td><td>${tglA.toISOString().split('T')[0]}</td><td class='text-right'>${formatRupiah(flatP)}</td><td class='text-right'>${formatRupiah(jB)}</td><td class='text-right'>${formatRupiah(tot)}</td></tr>`;
+            }
+        }
+        html += `</tbody></table>`; document.getElementById('konten-print-dinamis').innerHTML = html;
+    }
+
+    function previewKolektifAnggota() {
+        let id = document.getElementById('cek-anggota-id').value; if(!id) return;
+        let ang = dbBumdes.anggota.find(a => a.id === id);
+        
+        let totalTabungan = dbBumdes.transaksi.filter(t => t.anggotaId === id && t.jenis.includes("Simpanan")).reduce((s,t)=>s+t.jumlah, 0);
+        let totalPinjaman = dbBumdes.transaksi.filter(t => t.anggotaId === id && t.jenis === "Pemberian Pinjaman").reduce((s,t)=>s+t.jumlah, 0);
+        let totalAngsuranPokok = dbBumdes.transaksi.filter(t => t.anggotaId === id && t.jenis === "Bayar Angsuran").reduce((s,t)=>s+t.pokok, 0);
+        let sisaPinjaman = totalPinjaman - totalAngsuranPokok;
+
+        bukaMekanismePreview("RINGKASAN SALDO PORTFOLIO ANGGOTA", ang.nama);
+        document.getElementById('konten-print-dinamis').innerHTML = `
+            <p><strong>ID Anggota:</strong> ${ang.id}<br><strong>Telepon:</strong> ${ang.telepon}<br><strong>KTP:</strong> ${ang.ktp}</p>
+            <table>
+                <thead><tr><th>Uraian Rekening Finansial</th><th class='text-right'>Total Saldo Bersih</th></tr></thead>
+                <tbody>
+                    <tr><td>Total Saldo Tabungan (Simpanan Sukarela)</td><td class='text-right' style='font-weight:bold; color:green;'>${formatRupiah(totalTabungan)}</td></tr>
+                    <tr><td>Sisa Kewajiban Pinjaman (Outstanding Pokok)</td><td class='text-right' style='font-weight:bold; color:red;'>${formatRupiah(sisaPinjaman)}</td></tr>
+                </tbody>
+            </table>`;
+    }
+
+    function prosesLaporanBerkala() {
+        let p = document.getElementById('filter-periode').value;
+        bukaMekanismePreview("LAPORAN BERKALA PERPUTARAN MUTASI KAS", p.toUpperCase());
+        let html = `<table><thead><tr><th>Tanggal</th><th>Nama Anggota</th><th>Jenis Aktivitas</th><th class='text-right'>Nominal</th></tr></thead><tbody>`;
+        let total = 0;
+        dbBumdes.transaksi.forEach(t => {
+            html += `<tr><td>${t.tgl}</td><td>${t.nama}</td><td>${t.jenis}</td><td class='text-right'>${formatRupiah(t.jumlah)}</td></tr>`;
+            total += t.jumlah;
+        });
+        html += `<tr style='font-weight:bold; background:#e5e7eb;'><td colspan='3'>TOTAL ARUS AKTIVITAS MUTASI KAS</td><td class='text-right'>${formatRupiah(total)}</td></tr></tbody></table>`;
+        document.getElementById('konten-print-dinamis').innerHTML = html;
+    }
+
+    function bukaJurnalUmum() {
+        bukaMekanismePreview("JURNAL UMUM TRANSAKSI LENGKAP", "Periode Berjalan");
+        let html = `<table><thead><tr><th>Tanggal</th><th>Keterangan Akun Jurnal</th><th class='text-right'>Debet</th><th class='text-right'>Kredit</th></tr></thead><tbody>`;
+        let d = 0, k = 0;
+        dbBumdes.jurnal.forEach(j => {
+            html += `<tr><td>${j.tgl}</td><td><span style="${j.kredit > 0 ? 'padding-left:20px;' : 'font-weight:bold;'}">${j.ket}</span></td><td class='text-right'>${j.debit > 0 ? formatRupiah(j.debit) : '-'}</td><td class='text-right'>${j.kredit > 0 ? formatRupiah(j.kredit) : '-'}</td></tr>`;
+            d += j.debit; k += j.kredit;
+        });
+        html += `<tr style='font-weight:bold; background:#e5e7eb;'><td colspan='2'>TOTAL BALANCE</td><td class='text-right'>${formatRupiah(d)}</td><td class='text-right'>${formatRupiah(k)}</td></tr></tbody></table>`;
+        document.getElementById('konten-print-dinamis').innerHTML = html;
+    }
+
+    function bukaBukuBesar() {
+        bukaMekanismePreview("BUKU BESAR UTAMA AKUN", "Tahun Berjalan");
+        let akuns = ["Kas", "Simpanan", "Piutang", "Pendapatan"]; let html = "";
+        akuns.forEach(ak => {
+            html += `<h4>AKUN: ${ak.toUpperCase()}</h4><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th class='text-right'>Debet</th><th class='text-right'>Kredit</th></tr></thead><tbody>`;
+            dbBumdes.jurnal.filter(j => j.akun === ak).forEach(j => {
+                html += `<tr><td>${j.tgl}</td><td>${j.ket}</td><td class='text-right'>${j.debit>0?formatRupiah(j.debit):'-'}</td><td class='text-right'>${j.kredit>0?formatRupiah(j.kredit):'-'}</td></tr>`;
+            });
+            html += `</tbody></table><br>`;
+        });
+        document.getElementById('konten-print-dinamis').innerHTML = html;
+    }
+
+    function bukaNeraca() {
+        bukaMekanismePreview("LAPORAN NERACA LAJUR", "Per Tanggal Berjalan");
+        let hitung = (ak, t) => dbBumdes.jurnal.filter(j => j.akun === ak).reduce((s,j)=> s + (t === 'A' ? (j.debit - j.kredit) : (j.kredit - j.debit)), 0);
+        let kas = hitung("Kas","A"), piutang = hitung("Piutang","A"), simpanan = hitung("Simpanan","P"), pnd = hitung("Pendapatan","P");
+        
+        document.getElementById('konten-print-dinamis').innerHTML = `
+            <div style='display:grid; grid-template-columns:1fr 1fr; gap:25px;'>
+                <div><h4>AKTIVA (ASET)</h4><table><tr><td>Kas Utama</td><td class='text-right'>${formatRupiah(kas)}</td></tr><tr><td>Piutang Pinjaman</td><td class='text-right'>${formatRupiah(piutang)}</td></tr><tr style='font-weight:bold;'><td>TOTAL AKTIVA</td><td class='text-right'>${formatRupiah(kas+piutang)}</td></tr></table></div>
+                <div><h4>PASIVA (KEWAJIBAN & MODAL)</h4><table><tr><td>Simpanan Titipan</td><td class='text-right'>${formatRupiah(simpanan)}</td></tr><tr><td>Modal Desa</td><td class='text-right'>${formatRupiah(modalBumdesAwal)}</td></tr><tr><td>Laba (Pendapatan Jasa)</td><td class='text-right'>${formatRupiah(pnd)}</td></tr><tr style='font-weight:bold;'><td>TOTAL PASIVA</td><td class='text-right'>${formatRupiah(simpanan+modalBumdesAwal+pnd)}</td></tr></table></div>
+            </div>`;
+    }
+
+    function bukaArusKas() {
+        bukaMekanismePreview("LAPORAN ARUS KAS", "Metode Langsung");
+        let html = `<table><thead><tr><th>Deskripsi Aliran Arus Kas</th><th class='text-right'>Mutasi Kas Bersih</th></tr></thead><tbody>`;
+        let total = 0;
+        dbBumdes.jurnal.filter(j => j.akun === "Kas").forEach(j => {
+            if(j.debit > 0) { html += `<tr><td>Masuk: ${j.ket}</td><td class='text-right' style='color:green;'>+ ${formatRupiah(j.debit)}</td></tr>`; total += j.debit; }
+            else { html += `<tr><td>Keluar: ${j.ket}</td><td class='text-right' style='color:red;'>- ${formatRupiah(j.kredit)}</td></tr>`; total -= j.kredit; }
+        });
+        html += `<tr style='font-weight:bold;'><td>SALDO KAS BERSIH (NETTO)</td><td class='text-right'>${formatRupiah(total)}</td></tr></tbody></table>`;
+        document.getElementById('konten-print-dinamis').innerHTML = html;
+    }
+
+    async function eksekusiTutupBuku() {
+        if(currentUserRole !== "admin") { alert("Akses Ditolak: Hanya Admin Utama yang berhak!"); return; }
+        if(confirm("Apakah Anda yakin ingin mengeksekusi Prosedur Tutup Buku? Laba berjalan akan dilebur ke Modal Tetap.")) {
+            let pnd = dbBumdes.jurnal.filter(j => j.akun === "Pendapatan").reduce((s,j)=>s+j.kredit-j.debit, 0);
+            modalBumdesAwal += pnd;
+            dbBumdes.jurnal = dbBumdes.jurnal.filter(j => j.akun !== "Pendapatan");
+            
+            await simpanDataKeCloud();
+            alert("Tutup Buku Berhasil! Struktur Modal Baru Srikandi Diperbarui.");
+            switchTab('dashboard');
+        }
+    }
+</script>
+</body>
+</html>
